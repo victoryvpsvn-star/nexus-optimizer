@@ -572,6 +572,9 @@ def play(screen, version, speed=1.0, fps=24):
     finally:
         out.write(ESC + "0m" + ESC + "%d;1H\n" % rows + ESC + "?25h")
         out.flush()
+        time.sleep(0.4)                        # giữ khung kết một nhịp rồi mới clear
+        out.write(ESC + "2J" + ESC + "H")      # chạy xong intro -> tự clear màn hình
+        out.flush()
 
 
 def main(argv=None):

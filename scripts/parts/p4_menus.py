@@ -544,6 +544,7 @@ def settings_menu():
             if os.path.isfile(intro_py) and sys.stdout.isatty():
                 try:
                     subprocess.run([sys.executable, intro_py, "--version", VERSION])
+                    clear()               # chạy xong intro -> tự clear màn hình
                 except Exception:
                     pass
             elif not os.path.isfile(intro_py):
@@ -769,6 +770,7 @@ def maybe_play_intro(first_run):
     if first_run or PROFILE.get("replay_intro_pending"):
         try:
             subprocess.run([sys.executable, intro_py, "--version", VERSION])
+            clear()                       # chạy xong intro -> tự clear màn hình
             PROFILE["replay_intro_pending"] = False
             save_profile()
         except Exception:

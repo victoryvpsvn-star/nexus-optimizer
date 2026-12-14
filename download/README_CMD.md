@@ -14,7 +14,8 @@ python sakura_cmd.py
 ```
 
 3. Lần đầu chạy: tool hỏi ngôn ngữ **Tiếng Việt / English**, chơi intro
-   hướng dẫn, lưu trạng thái theo **UUID của máy** (người mới / người cũ).
+   hướng dẫn (chạy xong intro **tự clear màn hình** để vào menu sạch sẽ),
+   lưu trạng thái theo **UUID của máy** (người mới / người cũ).
 
 ## Danh mục chính (1-9)
 
@@ -88,7 +89,8 @@ python sakura_cmd.py --action clean --yes   # KHÔNG hỏi xác nhận (cẩn th
 - `--selftest` — tự kiểm tra 20 module (chạy được ở mọi OS).
 - `--reset-profile` — quay về trạng thái "người mới".
 - `--ascii` / `--no-color` — cho terminal cũ.
-- Intro animation: `python nexus_intro.py` (hoặc để tool tự chơi).
+- Intro animation: `python nexus_intro.py` (hoặc để tool tự chơi) —
+  chạy xong intro **tự clear màn hình**, không phải bấm gì thêm.
 
 ## File trong gói
 
