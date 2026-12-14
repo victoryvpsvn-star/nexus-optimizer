@@ -1,0 +1,92 @@
+name: Build CMD Edition (zip + release)
+
+on:
+  workflow_dispatch:
+    inputs:
+      make_release:
+        description: "Tạo GitHub Release v5.0.0 kèm zip?"
+        required: false
+        default: "true"
+  push:
+    branches: [main]
+    paths:
+      - 'download/sakura_cmd.py'
+      - 'download/nexus_intro.py'
+      - 'download/SakuraTool.bat'
+      - 'download/README_CMD.md'
+      - '.github/workflows/build-cmd.yml'
+
+concurrency:
+  group: build-cmd-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  cmd-zip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Kiểm tra file CMD edition
+        run: |
+          set -e
+          for f in download/sakura_cmd.py download/nexus_intro.py download/SakuraTool.bat download/README_CMD.md; do
+            [ -f "$f" ] || { echo "::error::Thiếu $f"; exit 1; }
+          done
+          python3 - <<'PY'
+          import re, pathlib, py_compile
+          src = pathlib.Path("download/sakura_cmd.py").read_text(encoding="utf-8")
+          py_compile.compile("download/sakura_cmd.py", doraise=True)
+          m = re.search(r'^VERSION\s+=\s+"([^"]+)"', src, re.M)
+          assert m, "Không tìm thấy VERSION"
+          print("CMD edition OK — VERSION:", m.group(1))
+          PY
+
+      - name: Selftest trong sandbox (SIM mode)
+        run: |
+          cd download
+          python3 sakura_cmd.py --selftest --no-color < /dev/null | tail -25
+
+      - name: Đóng gói SakuraTool_CMD.zip
+        run: |
+          cd download
+          zip -j SakuraTool_CMD.zip sakura_cmd.py nexus_intro.py SakuraTool.bat README_CMD.md
+          unzip -l SakuraTool_CMD.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        continue-on-error: true   # quota storage có thể đầy — Release là kênh chính
+        with:
+          name: SakuraTool_CMD-v5.0.0
+          path: download/SakuraTool_CMD.zip
+          if-no-files-found: warn
+
+      - name: Tạo GitHub Release v5.0.0
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.make_release == 'true' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v5.0.0-cmd"
+          gh release create "$TAG" \
+            --title "SAKURA TOOL v5.0.0 — UPDATE BÁ (CMD edition)" \
+            --notes "★ UPDATE BÁ v5.0.0 (CMD edition) ★
+
+          - A: AUTO-OPTIMIZE 1 phím (RAM + dọn an toàn + toàn bộ tweak mức thấp)
+          - B: BENCHMARK SAKURA SCORE 0-1000 + xếp hạng + lịch sử
+          - N: NETWORK TEST (ping 6 máy chủ, gợi ý DNS)
+          - M: LIVE MONITOR (dashboard real-time + mascot Sakura)
+          - P: EXPORT REPORT (.txt)
+          - +5 tweak mới: chuột/bàn phím, app nền, Bing Search, privacy++, Game Mode
+          - CLI: --action auto|bench|ping|report|monitor|clean|info (+ --yes)
+          - Settings: CHANGELOG viewer + check update GitHub
+
+          Cách dùng: tải zip -> giải nén -> double-click SakuraTool.bat (cần Python).
+          Bản cũ v4.6.0 vẫn backup ở release trước." \
+            download/SakuraTool_CMD.zip || \
+            { echo "Release đã tồn tại — cập nhật asset"; gh release upload "$TAG" download/SakuraTool_CMD.zip --clobber; }
+          gh release view "$TAG" --json assets,url || true
